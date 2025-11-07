@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Balanced Diet & Nutrition App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #e5e7eb;
+            color: #374151;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        @media (min-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .card {
+            background-color: white;
+            padding: 2.5rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        h1, h2, h3 {
+            font-weight: 700;
+        }
+
+        h1 { font-size: 2.25rem; }
+        h2 { font-size: 1.5rem; }
+        h3 { font-size: 1.25rem; }
+
+        .button {
+            background: #4f46e5;
+            color: white;
+            font-weight: bold;
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.1s;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        
+        .button:hover {
+            background: #4338ca;
+            transform: translateY(-2px);
+        }
+        
+        .button:active {
+            transform: translateY(0);
+        }
+        
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .input-group label {
+            font-weight: 600;
+            color: #4b5563;
+        }
+
+        .input-group textarea, .input-group input {
+            padding: 0.75rem;
+            border-radius: 0.75rem;
+            border: 1px solid #d1d5db;
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        #recipe-output pre {
+            white-space: pre-wrap;
+            background-color: #f9fafb;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            border: 1px solid #e5e7eb;
+        }
+        
+        #chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 400px;
+            border: 1px solid #d1d5db;
+            border-radius: 0.75rem;
+            overflow: hidden;
+        }
+
+        #chat-messages {
+            flex-grow: 1;
+            padding: 1rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 0.5rem 1rem;
+            border-radius: 1rem;
+        }
+
+        .user-message {
+            background-color: #dbeafe;
+            align-self: flex-end;
+        }
+
+        .ai-message {
+            background-color: #f3f4f6;
+            align-self: flex-start;
+        }
+
+        #chat-input-container {
+            display: flex;
+            padding: 1rem;
+            border-top: 1px solid #d1d5db;
+            gap: 0.5rem;
+        }
+
+        #chat-input {
+            flex-grow: 1;
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            border: 1px solid #d1d5db;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <!-- Recipe Generator Card -->
+        <div class="card">
+            <h2 class="text-3xl text-center">✨ Recipe Generator</h2>
+            <p class="text-gray-500 text-center">Enter the ingredients you have, and let Gemini create a recipe for you!</p>
+            
+            <div class="input-group">
+                <label for="ingredients">Ingredients (e.g., chicken, broccoli, rice, soy sauce)</label>
+                <textarea id="ingredients" rows="4" placeholder="List your ingredients here..."></textarea>
+            </div>
+            
+            <button id="generate-recipe-btn" class="button">
+                <span id="generate-text">Generate Recipe</span>
+                <div id="generate-spinner" class="spinner hidden"></div>
+            </button>
+            
+            <div id="recipe-output" class="mt-4">
+                <h3 id="recipe-title" class="hidden"></h3>
+                <pre id="recipe-content" class="hidden"></pre>
+            </div>
+        </div>
+
+        <!-- AI Nutrition Assistant Card -->
+        <div class="card">
+            <h2 class="text-3xl text-center">✨ Nutrition Assistant</h2>
+            <p class="text-gray-500 text-center">Ask me any question about nutrition or health, and I'll speak the answer!</p>
+            
+            <div id="chat-container">
+                <div id="chat-messages">
+                    <div class="message ai-message">
+                        Hello! I'm your nutrition assistant. Ask me anything about healthy eating, meal planning, or diet advice.
+                    </div>
+                </div>
+                <div id="chat-input-container">
+                    <input type="text" id="chat-input" placeholder="Type your message...">
+                    <button id="send-chat-btn" class="button px-4 py-2">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+            <audio id="audio-player" class="hidden" controls></audio>
+        </div>
+
+    </div>
+
+    <script>
+        const API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models/";
+
+        // Recipe Generation
+        const generateRecipeBtn = document.getElementById('generate-recipe-btn');
+        const ingredientsInput = document.getElementById('ingredients');
+        const recipeTitle = document.getElementById('recipe-title');
+        const recipeContent = document.getElementById('recipe-content');
+        const generateText = document.getElementById('generate-text');
+        const generateSpinner = document.getElementById('generate-spinner');
+
+        async function generateRecipe() {
+            const ingredients = ingredientsInput.value.trim();
+            if (!ingredients) {
+                return alert("Please enter some ingredients.");
+            }
+
+            // Show loading state
+            generateText.textContent = 'Generating...';
+            generateSpinner.classList.remove('hidden');
+            generateRecipeBtn.disabled = true;
+
+            const apiKey = "";
+            const model = "gemini-2.5-flash-preview-05-20";
+            const apiUrl = `${API_BASE_URL}${model}:generateContent?key=${apiKey}`;
+
+            const prompt = `Based on the following ingredients, generate a complete recipe. Provide a recipe name, a list of ingredients, and detailed instructions. The response must be a valid JSON object.
+Ingredients: ${ingredients}
+
+JSON Schema:
+{
+  "recipeName": "string",
+  "ingredients": ["string"],
+  "instructions": "string"
+}
+`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseMimeType: "application/json"
+                }
+            };
+            
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (!response.ok) {
+                    throw new Error('API call failed with status: ' + response.status);
+                }
+
+                const result = await response.json();
+                const jsonText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                
+                if (jsonText) {
+                    const recipe = JSON.parse(jsonText);
+                    recipeTitle.textContent = recipe.recipeName;
+                    recipeContent.textContent = 
+                        `Ingredients:\n${recipe.ingredients.join('\n')}\n\nInstructions:\n${recipe.instructions}`;
+                    
+                    recipeTitle.classList.remove('hidden');
+                    recipeContent.classList.remove('hidden');
+                } else {
+                    recipeContent.textContent = 'Could not generate a recipe. Please try again.';
+                    recipeContent.classList.remove('hidden');
+                    console.error('API response was not a valid JSON string:', result);
+                }
+
+            } catch (error) {
+                console.error('Error:', error);
+                recipeContent.textContent = 'An error occurred while generating the recipe.';
+                recipeContent.classList.remove('hidden');
+            } finally {
+                generateText.textContent = 'Generate Recipe';
+                generateSpinner.classList.add('hidden');
+                generateRecipeBtn.disabled = false;
+            }
+        }
+        
+        generateRecipeBtn.addEventListener('click', generateRecipe);
+
+        // Nutrition Assistant (TTS)
+        const chatInput = document.getElementById('chat-input');
+        const sendChatBtn = document.getElementById('send-chat-btn');
+        const chatMessages = document.getElementById('chat-messages');
+        const audioPlayer = document.getElementById('audio-player');
+
+        function addMessage(text, isUser) {
+            const messageDiv = document.createElement('div');
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${isUser ? 'user-message' : 'ai-message'}`;
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function base64ToArrayBuffer(base64) {
+            const binaryString = window.atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function pcmToWav(pcm16, sampleRate) {
+            const pcmData = new Int16Array(pcm16);
+            const numChannels = 1;
+            const bitsPerSample = 16;
+            const byteRate = sampleRate * numChannels * bitsPerSample / 8;
+            const blockAlign = numChannels * bitsPerSample / 8;
+
+            const wavBuffer = new ArrayBuffer(44 + pcmData.byteLength);
+            const view = new DataView(wavBuffer);
+
+            // RIFF chunk
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + pcmData.byteLength, true);
+            writeString(view, 8, 'WAVE');
+
+            // fmt chunk
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true); // PCM format
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, byteRate, true);
+            view.setUint16(32, blockAlign, true);
+            view.setUint16(34, bitsPerSample, true);
+
+            // data chunk
+            writeString(view, 36, 'data');
+            view.setUint32(40, pcmData.byteLength, true);
+            
+            const pcmBytes = new Uint8Array(pcmData.buffer);
+            for (let i = 0; i < pcmData.byteLength; i++) {
+                view.setUint8(44 + i, pcmBytes[i]);
+            }
+
+            return new Blob([wavBuffer], { type: 'audio/wav' });
+        }
+
+        function writeString(view, offset, string) {
+            for (let i = 0; i < string.length; i++) {
+                view.setUint8(offset + i, string.charCodeAt(i));
+            }
+        }
+        
+        async function getAndPlayAudio(text) {
+            const apiKey = "";
+            const model = "gemini-2.5-flash-preview-tts";
+            const apiUrl = `${API_BASE_URL}${model}:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: text }] }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: {
+                            prebuiltVoiceConfig: { voiceName: "Iapetus" }
+                        }
+                    }
+                }
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                    const sampleRate = parseInt(mimeType.match(/rate=(\d+)/)[1], 10);
+                    const pcmData = base64ToArrayBuffer(audioData);
+                    const pcm16 = new Int16Array(pcmData);
+                    const wavBlob = pcmToWav(pcm16, sampleRate);
+                    const audioUrl = URL.createObjectURL(wavBlob);
+                    audioPlayer.src = audioUrl;
+                    audioPlayer.play();
+                } else {
+                    addMessage("Sorry, I couldn't generate a voice response.", false);
+                    console.error("Audio data not found or invalid MIME type.", result);
+                }
+
+            } catch (error) {
+                console.error("Error generating audio:", error);
+                addMessage("An error occurred. Please try again later.", false);
+            }
+        }
+
+        async function handleChat() {
+            const userMessage = chatInput.value.trim();
+            if (!userMessage) return;
+
+            addMessage(userMessage, true);
+            chatInput.value = '';
+
+            const systemPrompt = "You are a friendly and knowledgeable nutrition assistant. Provide concise, helpful answers to questions about diet, health, and food. Do not provide medical advice. Keep your responses under 100 words.";
+            
+            const apiKey = "";
+            const model = "gemini-2.5-flash-preview-05-20";
+            const apiUrl = `${API_BASE_URL}${model}:generateContent?key=${apiKey}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: userMessage }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                tools: [{ google_search: {} }]
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error('API call failed with status: ' + response.status);
+                }
+                
+                const result = await response.json();
+                const aiResponseText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (aiResponseText) {
+                    addMessage(aiResponseText, false);
+                    await getAndPlayAudio(aiResponseText);
+                } else {
+                    addMessage("I'm sorry, I couldn't generate a response.", false);
+                }
+            } catch (error) {
+                console.error("Error with chat API:", error);
+                addMessage("An error occurred while getting a response. Please try again.", false);
+            }
+        }
+
+        sendChatBtn.addEventListener('click', handleChat);
+        chatInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleChat();
+            }
+        });
+    </script>
+</body>
+</html>
